@@ -387,7 +387,9 @@ function wow(){
  const rows=[['ICP burned',x=>x.b,sum],['ICP minted',x=>x.m,sum],['Net supply',x=>x.m-x.b,sum],['Fees burned',x=>x.f,sum],['Avg TPS',x=>+x.x.average_transactions_per_second,avg],['New canisters',x=>+x.x.gross_new_canisters,sum],['II logins',x=>+x.x.daily_internet_identity_logins,sum],['Unique accounts / day',x=>+x.x.unique_accounts_per_day,avg],['Cycle burn rate (avg)',x=>+x.x.cycle_burn_rate_average,avg]];
  $('ww').innerHTML=rows.map(([n,f,agg])=>{const A=agg(a.map(f)),B=agg(b.map(f)),p=(A/B-1)*100;return`<tr><td class="f">${n}</td><td class="f">${cmp(A)}</td><td>${cmp(B)}</td><td class="${p>=0?'up':'dn'}">${pc(p,1)}</td></tr>`}).join('');
 }
-function tick(){if(!S.cbr||!S.xdr)return;const icp=S.cbr*(Date.now()/1e3-today())/(S.xdr*1e12);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':''}
+function tick(){if(!S.cbr||!S.xdr)return;const now=Date.now()/1e3,d0=today();
+ if(S.accDay!==d0||S.acc==null){S.acc=S.cbr*(now-d0);S.accDay=d0}else S.acc+=S.cbr*Math.max(0,now-S.accT);
+ S.accT=now;const icp=S.acc/(S.xdr*1e12);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':''}
 function ago(){tick();if(!S.t)return;const s=Math.round((Date.now()-S.t)/1e3);$('ago').textContent='Updated '+(s<60?s+'s':Math.floor(s/60)+'m')+' ago'}
 $('seg').onclick=e=>{const p=e.target.dataset.p;if(!p)return;S.period=p;[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderHist()};
 $('cseg').onclick=e=>{const c=e.target.dataset.c;if(!c)return;S.cd=+c;[...$('cseg').children].forEach(b=>b.classList.toggle('on',b.dataset.c===c));chart()};
