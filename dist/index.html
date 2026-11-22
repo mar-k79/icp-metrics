@@ -76,6 +76,7 @@ tr.on td,td.f{color:var(--fg);font-weight:700}
 .lg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .wow{font:500 11px 'JetBrains Mono',monospace;margin-left:6px}
 .duo{display:grid;gap:inherit}
+.quad .v2{font-size:clamp(26px,2.3vw,34px);white-space:nowrap}.quad .v2 span{font-size:.55em!important}
 /* wide desktop */
 @media(min-width:1280px){.duo{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:start}.duo>*{min-width:0}.chart svg{height:320px}.g3{grid-template-columns:repeat(5,1fr)}.quad{grid-template-columns:repeat(4,1fr)!important}}
 /* mobile */
@@ -148,7 +149,7 @@ header{padding-top:env(safe-area-inset-top)}
     <div><div class="lbl">Per day</div><div class="v" id="cpd">—</div></div>
     <div><div class="lbl">Per second</div><div class="v" id="cps">—</div></div>
    </div>
-   <div class="sm" style="margin-top:14px">Cycles burned across the network, from the live burn rate.</div>
+   <div class="sm" style="margin-top:14px">Cycles burned across the network, from the live burn rate.</div><div class="sm mono" id="cbra" style="margin-top:4px"></div>
   </section>
   <section class="card">
    <div class="lbl">All time ICP burned</div>
@@ -273,7 +274,7 @@ async function live(){
    .catch(()=>J(`${IC}/icp-usd-rate`).then(r=>{S.price=+r.icp_usd_rate.at(-1)[1]})),
   J(`${LG}/supply/total/latest`).then(r=>{S.supply=e8(Array.isArray(r)?r[1]:r.value??r)}),
   J(`${IC}/icp-xdr-conversion-rates`).then(r=>{S.xdr=+r.icp_xdr_conversion_rates.at(-1)[1]/1e4}),
-  J(`${IC}/metrics/cycle-burn-rate`).then(r=>{S.cbr=+r.cycle_burn_rate.at(-1)[1]})
+  J(`${IC}/metrics/cycle-burn-rate`).then(r=>{const x=r.cycle_burn_rate.at(-1);S.cbr=+x[1];S.cbrT=+x[0]})
  ]);
  $('e1').textContent=res.some(r=>r.status==='rejected')?'Some live sources unavailable.':'';
  S.t=Date.now();renderLive();
@@ -390,7 +391,7 @@ function wow(){
 function tick(){if(!S.cbr||!S.xdr)return;const now=Date.now()/1e3,d0=today();
  if(S.accDay!==d0||S.acc==null){S.acc=S.cbr*(now-d0);S.accDay=d0}else S.acc+=S.cbr*Math.max(0,now-S.accT);
  S.accT=now;const icp=S.acc/(S.xdr*1e12);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':''}
-function ago(){tick();if(!S.t)return;const s=Math.round((Date.now()-S.t)/1e3);$('ago').textContent='Updated '+(s<60?s+'s':Math.floor(s/60)+'m')+' ago'}
+function ago(){tick();if(S.cbrT){const a=Date.now()/1e3-S.cbrT,h=Math.floor(a/3600),m=Math.floor(a%3600/60);$('cbra').textContent='Rate as of '+new Date(S.cbrT*1e3).toISOString().slice(11,16)+' UTC · '+(h?h+'h ':'')+m+'m ago'}if(!S.t)return;const s=Math.round((Date.now()-S.t)/1e3);$('ago').textContent='Updated '+(s<60?s+'s':Math.floor(s/60)+'m')+' ago'}
 $('seg').onclick=e=>{const p=e.target.dataset.p;if(!p)return;S.period=p;[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderHist()};
 $('cseg').onclick=e=>{const c=e.target.dataset.c;if(!c)return;S.cd=+c;[...$('cseg').children].forEach(b=>b.classList.toggle('on',b.dataset.c===c));chart()};
 async function all(){$('rf').classList.add('spin');await Promise.allSettled([live(),hist().catch(e=>$('e1').textContent='History unavailable: '+e.message)]);$('rf').classList.remove('spin')}
