@@ -394,7 +394,7 @@ function wow(){
  $('ww').innerHTML=rows.map(([n,f,agg])=>{const A=agg(a.map(f)),B=agg(b.map(f)),p=(A/B-1)*100;return`<tr><td class="f">${n}</td><td class="f">${cmp(A)}</td><td>${cmp(B)}</td><td class="${p>=0?'up':'dn'}">${pc(p,1)}</td></tr>`}).join('');
 }
 function tick(){const now=Date.now()/1e3,d0=today();
- if(S.bD===d0&&S.bN!=null){const b=S.bN-S.b0,r=S.bT>d0?b/(S.bT-d0):0,icp=b+r*Math.max(0,now-S.bT);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':'';$('bts').textContent='ICP burned on the ledger since 00:00 UTC · last block data '+new Date(S.bT*1e3).toISOString().slice(11,16)+' UTC';return}
+ if(S.bD===d0&&S.bN!=null){const b=S.bN-S.b0,r=S.cbr&&S.xdr?S.cbr/(S.xdr*1e12):0,icp=b+r*Math.max(0,now-S.bT);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':'';$('bts').textContent='ICP burned on the ledger since 00:00 UTC · last block data '+new Date(S.bT*1e3).toISOString().slice(11,16)+' UTC';return}
  if(!S.cbr||!S.xdr)return;$('bts').textContent='Estimate from cycle burn rate (ledger data unavailable)';
  if(S.accDay!==d0||S.acc==null){S.acc=S.cbr*(now-d0);S.accDay=d0}else S.acc+=S.cbr*Math.max(0,now-S.accT);
  S.accT=now;const icp=S.acc/(S.xdr*1e12);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':''}
