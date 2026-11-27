@@ -258,6 +258,7 @@ const pc=(n,d=2)=>n==null||isNaN(n)||!isFinite(n)?'—':(n>=0?'+':'')+n.toFixed(
 const dayStr=t=>new Date(t*1000).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
 const dStr=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const J=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status+' '+u);return r.json()};
+const nw=()=>Math.ceil(Date.now()/1e3);
 const today=()=>Math.floor(Date.now()/1e3/D)*D;
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN, sum=a=>a.reduce((s,x)=>s+x,0);
 
@@ -272,11 +273,10 @@ async function live(){
  const res=await Promise.allSettled([
   J('https://api.coingecko.com/api/v3/simple/price?ids=internet-computer,bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true').then(r=>{S.price=r['internet-computer'].usd;S.chg=r['internet-computer'].usd_24h_change;S.btc=r.bitcoin?.usd;S.eth=r.ethereum?.usd})
    .catch(()=>J(`${IC}/icp-usd-rate`).then(r=>{S.price=+r.icp_usd_rate.at(-1)[1]})),
-  J(`${LG}/supply/total/latest`).then(r=>{S.supply=e8(Array.isArray(r)?r[1]:r.value??r)}),
-  J(`${IC}/icp-xdr-conversion-rates`).then(r=>{S.xdr=+r.icp_xdr_conversion_rates.at(-1)[1]/1e4}),
-  J(`${IC}/metrics/cycle-burn-rate`).then(r=>{const x=r.cycle_burn_rate.at(-1);S.cbr=+x[1];S.cbrT=+x[0]}),
+  J(`${IC}/icp-xdr-conversion-rates?start=${nw()-2*D}&end=${nw()}`).then(r=>{const x=r.icp_xdr_conversion_rates.at(-1);S.xdr=+x[1]/1e4;S.xdrT=+x[0]}),
+  J(`${IC}/metrics/cycle-burn-rate?start=${nw()-D}&end=${nw()}&step=600`).then(r=>{const x=r.cycle_burn_rate.at(-1);S.cbr=+x[1];S.cbrT=+x[0]}),
   ser('icp-burned').then(a=>{S.b0=e8(a[0][1]);S.bN=e8(a.at(-1)[1]);S.bT=+a.at(-1)[0];S.bD=today()}),
-  ser('supply/total').then(a=>{S.s0=e8(a[0][1]);S.sN=e8(a.at(-1)[1]);S.sD=today()})
+  ser('supply/total').then(a=>{S.s0=e8(a[0][1]);S.sN=S.supply=e8(a.at(-1)[1]);S.sD=today()})
  ]);
  $('e1').textContent=res.some(r=>r.status==='rejected')?'Some live sources unavailable.':'';
  S.t=Date.now();renderLive();if(S.days.length)renderHist();
@@ -308,7 +308,7 @@ function renderLive(){
  if(L){
   if(S.btc){$('ckbu').textContent=usd(Number(L.ckbtc_total_supply)/1e8*S.btc)}
   if(S.eth){$('ckeu').textContent=usd(Number(L.cketh_total_supply)/1e18*S.eth)}
-  if(S.price){$('stu').textContent=usd(e8(L.governance_total_locked_e8s)*S.price);$('atbu').textContent=usd(e8(L.icp_burned_total)*S.price)+' at live price';
+  if(S.price){$('stu').textContent=usd(e8(L.governance_total_locked_e8s)*S.price);$('atbu').textContent=usd((S.bD===today()&&S.bN!=null?S.bN:e8(L.icp_burned_total))*S.price)+' at live price';
    const y=S.daily.at(-1);if(y)$('ybu').textContent=usd(y.b*S.price)+' at live price · '+dStr(y.t)}
  }
  tick();
@@ -324,7 +324,7 @@ function renderHist(){
   $('pp').textContent=pc(c.pct,Math.abs(c.pct)<.01?4:3);
  }
  $('tb').innerHTML=Object.entries(P).map(([k,v])=>v?`<tr class="${k===S.period?'on':''}"><td>${k}</td><td>${cmp(v.minted)}</td><td>${cmp(v.burned)}</td><td class="${v.net>=0?'up':'dn'}">${sgn(v.net)}</td><td>${pc(v.pct,Math.abs(v.pct)<.01?4:2)}</td><td>${pc(v.ann)}</td></tr>`:'').join('');
- const atb=e8(L.icp_burned_total);
+ const atb=S.bD===today()&&S.bN!=null?S.bN:e8(L.icp_burned_total);
  $('atb').innerHTML=fmt(atb)+' <span style="color:var(--mut);font-size:22px">ICP</span>';
  const w7=S.daily.slice(-7).reverse();$('yb').textContent=fmt(w7[0].b)+' ICP';
  bars('b7',w7,'b',false);bars('m7',w7,'m',true);
