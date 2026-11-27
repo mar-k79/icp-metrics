@@ -274,7 +274,7 @@ async function live(){
   J('https://api.coingecko.com/api/v3/simple/price?ids=internet-computer,bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true').then(r=>{S.price=r['internet-computer'].usd;S.chg=r['internet-computer'].usd_24h_change;S.btc=r.bitcoin?.usd;S.eth=r.ethereum?.usd})
    .catch(()=>J(`${IC}/icp-usd-rate`).then(r=>{S.price=+r.icp_usd_rate.at(-1)[1]})),
   J(`${IC}/icp-xdr-conversion-rates?start=${nw()-2*D}&end=${nw()}`).then(r=>{const x=r.icp_xdr_conversion_rates.at(-1);S.xdr=+x[1]/1e4;S.xdrT=+x[0]}),
-  J(`${IC}/metrics/cycle-burn-rate?start=${nw()-D}&end=${nw()}&step=600`).then(r=>{const x=r.cycle_burn_rate.at(-1);S.cbr=+x[1];S.cbrT=+x[0]}),
+  J(`${IC}/metrics/cycle-burn-rate?start=${Math.min(today()-1800,nw()-D)}&end=${nw()}&step=600`).then(r=>{const a=r.cycle_burn_rate.map(x=>[+x[0],+x[1]]).sort((x,y)=>x[0]-y[0]),d0=today();let c=0;for(let i=0;i<a.length-1;i++){const s=Math.max(a[i][0],d0),e=a[i+1][0];if(e>s)c+=a[i][1]*(e-s)}const x=a.at(-1);S.cbr=x[1];S.cbrT=x[0];S.cyc=c;S.cycT=Math.max(x[0],d0);S.cycD=d0}),
   ser('icp-burned').then(a=>{S.b0=e8(a[0][1]);S.bN=e8(a.at(-1)[1]);S.bT=+a.at(-1)[0];S.bD=today()}),
   ser('supply/total').then(a=>{S.s0=e8(a[0][1]);S.sN=S.supply=e8(a.at(-1)[1]);S.sD=today()})
  ]);
@@ -393,11 +393,10 @@ function wow(){
  const rows=[['ICP burned',x=>x.b,sum],['ICP minted',x=>x.m,sum],['Net supply',x=>x.m-x.b,sum],['Fees burned',x=>x.f,sum],['Avg TPS',x=>+x.x.average_transactions_per_second,avg],['New canisters',x=>+x.x.gross_new_canisters,sum],['II logins',x=>+x.x.daily_internet_identity_logins,sum],['Unique accounts / day',x=>+x.x.unique_accounts_per_day,avg],['Cycle burn rate (avg)',x=>+x.x.cycle_burn_rate_average,avg]];
  $('ww').innerHTML=rows.map(([n,f,agg])=>{const A=agg(a.map(f)),B=agg(b.map(f)),p=(A/B-1)*100;return`<tr><td class="f">${n}</td><td class="f">${cmp(A)}</td><td>${cmp(B)}</td><td class="${p>=0?'up':'dn'}">${pc(p,1)}</td></tr>`}).join('');
 }
-function tick(){const now=Date.now()/1e3,d0=today();
- if(S.bD===d0&&S.bN!=null){const b=S.bN-S.b0,r=S.cbr&&S.xdr?S.cbr/(S.xdr*1e12):0,icp=b+r*Math.max(0,now-S.bT);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':'';$('bts').textContent='ICP burned on the ledger since 00:00 UTC · last block data '+new Date(S.bT*1e3).toISOString().slice(11,16)+' UTC';return}
- if(!S.cbr||!S.xdr)return;$('bts').textContent='Estimate from cycle burn rate (ledger data unavailable)';
- if(S.accDay!==d0||S.acc==null){S.acc=S.cbr*(now-d0);S.accDay=d0}else S.acc+=S.cbr*Math.max(0,now-S.accT);
- S.accT=now;const icp=S.acc/(S.xdr*1e12);$('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':''}
+function tick(){const now=Date.now()/1e3,d0=today();if(!S.cbr||!S.xdr)return;
+ const cyc=S.cycD===d0?S.cyc+S.cbr*Math.max(0,now-S.cycT):S.cbr*(now-d0),icp=cyc/(S.xdr*1e12);
+ $('bt').textContent=fmt(icp,2)+' ICP';$('btu').textContent=S.price?'$'+fmt(icp*S.price,2)+' at live price':'';
+ $('bts').textContent='ICP equivalent of cycles consumed by the network since 00:00 UTC'+(S.bD===d0&&S.bN!=null?' · ICP converted to cycles today: '+fmt(S.bN-S.b0,0)+' ICP':'')}
 function ago(){tick();if(S.cbrT){const a=Date.now()/1e3-S.cbrT,h=Math.floor(a/3600),m=Math.floor(a%3600/60);$('cbra').textContent='Rate as of '+new Date(S.cbrT*1e3).toISOString().slice(11,16)+' UTC · '+(h?h+'h ':'')+m+'m ago'}if(!S.t)return;const s=Math.round((Date.now()-S.t)/1e3);$('ago').textContent='Updated '+(s<60?s+'s':Math.floor(s/60)+'m')+' ago'}
 $('seg').onclick=e=>{const p=e.target.dataset.p;if(!p)return;S.period=p;[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderHist()};
 $('cseg').onclick=e=>{const c=e.target.dataset.c;if(!c)return;S.cd=+c;[...$('cseg').children].forEach(b=>b.classList.toggle('on',b.dataset.c===c));chart()};
